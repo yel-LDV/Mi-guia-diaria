@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="description" content="Panel de telemetría ESP32 para visualizar lecturas recibidas del dispositivo.">
+  <title>Cuida · Panel de telemetría</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <a class="brand" href="#inicio" aria-label="Cuida, inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M16 27s-10-6.1-10-13.2A5.8 5.8 0 0 1 16 10a5.8 5.8 0 0 1 10 3.8C26 20.9 16 27 16 27Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 16h5l2-4 3.3 8 2.2-4H25" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-copy"><strong>cuida</strong><small>MONITOREO</small></span>
+      </a>
+
+      <p class="nav-caption">ESPACIO DE TRABAJO</p>
+      <nav class="main-nav">
+        <a class="nav-item is-active" href="#resumen" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
+          <span>Resumen</span>
+        </a>
+        <a class="nav-item" href="#dispositivo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 7h6M9 17h6M12 12h.01"/></svg>
+          <span>Dispositivo</span>
+          <span class="nav-live-dot" aria-label="Estado visible en el panel"></span>
+        </a>
+        <a class="nav-item" href="#historial">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+          <span>Historial</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <p>Este panel muestra datos experimentales del dispositivo, no una evaluación médica.</p>
+      </div>
+      <div class="sidebar-profile">
+        <span class="profile-avatar" aria-hidden="true">CM</span>
+        <span class="profile-copy"><strong>CuidaMonitoreo</strong><small>Panel local</small></span>
+        <span class="profile-menu" aria-hidden="true">···</span>
+      </div>
+    </aside>
+
+    <main class="main-content" id="inicio">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Cuida</span><span class="breadcrumb-separator">/</span><strong>Resumen</strong></div>
+        <div class="topbar-actions">
+          <span class="server-badge" id="serverBadge" data-state="checking"><span class="status-dot"></span><span id="serverStatusText">Comprobando servidor</span></span>
+          <button class="icon-button" id="refreshButton" type="button" aria-label="Actualizar lecturas" title="Actualizar lecturas">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 17 6l3 6M4 12l3 6a7 7 0 0 0 11.5-3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content" id="resumen">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">TELEMETRÍA EN TIEMPO REAL</p>
+            <h1>Panel de monitoreo</h1>
+            <p class="heading-description">Lecturas recibidas desde tu dispositivo ESP32-S3.</p>
+          </div>
+          <div class="updated-label"><span class="updated-icon" aria-hidden="true">↻</span><span id="updatedAt">Esperando conexión</span></div>
+        </section>
+
+        <section class="connection-card" aria-labelledby="connectionTitle">
+          <div class="connection-heading">
+            <span class="connection-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 8.5a11 11 0 0 1 14 0M8 11.5a6.5 6.5 0 0 1 8 0M11 14.5a2 2 0 0 1 2 0M12 18h.01"/></svg>
+            </span>
+            <div><h2 id="connectionTitle">Conexión al panel</h2><p>El token se mantiene solo en esta pestaña; usa HTTPS fuera de una red de pruebas.</p></div>
+          </div>
+          <form id="connectionForm" class="connection-form">
+            <label for="apiToken">Token de acceso API</label>
+            <div class="token-controls">
+              <input id="apiToken" name="apiToken" type="password" placeholder="Introduce el mismo token configurado en el backend" autocomplete="off" spellcheck="false" required minlength="32" aria-describedby="tokenHelp connectionMessage">
+              <button class="button button-primary" id="connectButton" type="submit">Conectar</button>
+              <button class="button button-secondary hidden" id="disconnectButton" type="button">Desconectar</button>
+            </div>
+            <div class="connection-help"><span id="tokenHelp">Servidor actual: <code id="serverOrigin"></code></span><span id="connectionMessage" role="status" aria-live="polite">El token debe coincidir con `API_TOKEN` del backend.</span></div>
+          </form>
+        </section>
+
+        <section class="device-summary" id="dispositivo" aria-label="Estado del dispositivo">
+          <div class="device-summary-main">
+            <span class="device-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M9.5 6h5M9.5 18h5M12 11v2"/></svg>
+            </span>
+            <div><span class="summary-label">DISPOSITIVO ACTIVO</span><strong id="deviceId">Sin dispositivo</strong></div>
+          </div>
+          <div class="device-summary-meta"><span id="deviceState" class="device-state" data-state="unknown"><span class="status-dot"></span>Esperando lecturas</span><span class="summary-divider"></span><span>Actualización automática cada 5 s</span></div>
+        </section>
+
+        <section class="metrics-grid" aria-label="Últimas mediciones">
+          <article class="metric-card metric-heart">
+            <div class="metric-top"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.2-8.8 10-8.8 10s-8.8-4.8-8.8-10A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/><path d="M4 12h4l2-3 3.2 6 2-3H20"/></svg></span><span class="metric-caption">FRECUENCIA CARDÍACA</span></div>
+            <div class="metric-reading"><strong id="heartRateValue">—</strong><span>lpm</span></div>
+            <div class="metric-footer"><span id="heartRateNote">Sin lectura disponible</span><span class="metric-trend-icon" aria-hidden="true">♡</span></div>
+          </article>
+          <article class="metric-card metric-oxygen">
+            <div class="metric-top"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a4 4 0 0 0-7-2.6A4 4 0 0 0 5 9c0 5.8 7 12 7 12Z"/><path d="M8 12h2l1.2-2.2 2 4.4L14.5 12H17"/></svg></span><span class="metric-caption">SATURACIÓN SpO₂</span></div>
+            <div class="metric-reading"><strong id="spo2Value">—</strong><span>%</span></div>
+            <div class="metric-footer"><span id="spo2Note">Sin lectura disponible</span><span class="metric-trend-icon" aria-hidden="true">◌</span></div>
+          </article>
+          <article class="metric-card metric-force">
+            <div class="metric-top"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v5a5 5 0 0 0 10 0V3M5 3h4M15 3h4M12 13v8M8 21h8"/><path d="M9 8h6"/></svg></span><span class="metric-caption">SENSOR DE FUERZA</span></div>
+            <div class="metric-reading"><strong id="forceValue">—</strong><span>ADC</span></div>
+            <div class="metric-footer"><span>Lectura cruda · sin calibrar</span><span class="metric-trend-icon" aria-hidden="true">⌁</span></div>
+          </article>
+          <article class="metric-card metric-signal">
+            <div class="metric-top"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h3l2.5-7 4 14 2.5-7h6"/><path d="M3 4v16h18"/></svg></span><span class="metric-caption">SEÑAL DEL SENSOR</span></div>
+            <div class="signal-values"><div><span>IR</span><strong id="infraredValue">—</strong></div><div><span>Roja</span><strong id="redValue">—</strong></div></div>
+            <div class="metric-footer"><span>Valores crudos MAX30102</span><span class="metric-trend-icon" aria-hidden="true">⌁</span></div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel-card chart-card">
+            <div class="panel-heading">
+              <div><p class="eyebrow">TENDENCIA</p><h2>Frecuencia cardíaca</h2><p class="panel-subtitle">Muestras recientes · latidos por minuto</p></div>
+              <span class="chart-legend"><i></i> ESP32</span>
+            </div>
+            <div class="chart-wrap"><canvas id="historyChart" role="img" aria-label="Gráfico de frecuencia cardíaca en muestras recientes"></canvas><p class="chart-empty" id="chartEmpty">Conecta el servidor para ver las lecturas.</p></div>
+            <div class="chart-axis"><span>Más antiguas</span><span>Más recientes</span></div>
+          </article>
+
+          <article class="panel-card latest-card">
+            <div class="panel-heading"><div><p class="eyebrow">ESTADO DEL SENSOR</p><h2>Última muestra</h2></div><span class="live-pill"><i></i> LIVE</span></div>
+            <div class="latest-timestamp"><span class="clock-icon" aria-hidden="true">◷</span><span id="sampleTime">Aún no hay datos</span></div>
+            <div class="latest-detail"><span>Identificador del dispositivo</span><strong id="latestDeviceId">—</strong></div>
+            <div class="latest-detail"><span>Fuerza analógica</span><strong><span id="latestForce">—</span><small> / 4095</small></strong></div>
+            <div class="latest-note"><span aria-hidden="true">i</span><p>El sensor FSR muestra el valor ADC sin convertir a unidades de fuerza.</p></div>
+          </article>
+        </section>
+
+        <section class="panel-card history-card" id="historial">
+          <div class="panel-heading history-heading"><div><p class="eyebrow">REGISTRO DEL DISPOSITIVO</p><h2>Actividad reciente</h2><p class="panel-subtitle">Últimas muestras almacenadas en SQLite</p></div><span class="history-count" id="historyCount">0 muestras</span></div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>HORA Y FECHA</th><th>DISPOSITIVO</th><th>PULSO</th><th>SpO₂</th><th>FSR · ADC</th></tr></thead>
+              <tbody id="historyRows"><tr class="empty-row"><td colspan="5">Conecta el servidor para cargar el historial.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="page-footer"><span>Cuida · Panel de telemetría</span><span>Prototipo experimental · No sustituye una evaluación médica</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
